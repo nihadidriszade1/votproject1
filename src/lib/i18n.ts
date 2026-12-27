@@ -1,0 +1,116 @@
+export type Lang = "az" | "ru";
+
+export const dictionary = {
+  az: {
+    appName: "BilikQal",
+    appSubtitle: "Kadr öyrətmə və bilik saxlama sistemi",
+    roles: {
+      ADMIN: "Rəhbər / Admin",
+      TRAINER: "Təlimçi",
+      EMPLOYEE: "Yeni işçi",
+    },
+    nav: {
+      dashboard: "İdarə paneli",
+      matrix: "Bacarıq cədvəli",
+      onboarding: "30/60/90 gün",
+      lessons: "Təlimatlar",
+      upload: "Video yüklə",
+      qrInvite: "QR Giriş",
+      myPlan: "Öyrənmə planım",
+      logout: "Çıxış",
+    },
+    status: {
+      DRAFT: "Qaralama",
+      AI_PROCESSED: "Təsdiq gözləyir",
+      PUBLISHED: "Dərc olunub",
+      NOT_STARTED: "Başlanmayıb",
+      THEORY_PASSED: "Nəzəri keçdi",
+      CERTIFIED: "Müstəqil işləyə bilər",
+      ACTIVE: "Aktiv",
+      DEPARTED: "İşdən ayrılıb",
+    },
+    kpi: {
+      autonomyDays: "Müstəqil işə başlama müddəti",
+      turnover90: "İlk 90 gündə gedənlər",
+      quizPassRate: "Testdən keçmə nəticəsi",
+      retainedLessons: "Qorunan təlimatlar",
+      daysUnit: "gün",
+    },
+    badges: {
+      safety: "Təhlükəsizlik / Gigiyena",
+      unclear: "Aydın deyil — yoxla",
+      videoDeleted: "Video müəllif tələbi ilə silinib — mətn təlimat aktivdir",
+      authorDeparted: "Müəllif işdən ayrılıb — bilik şirkətdə qorunur",
+      tenantIsolated: "Tam təcrid olunmuş şirkət bazası",
+    },
+    actions: {
+      save: "Yadda saxla",
+      publish: "Təsdiqlə və Dərc et",
+      runAi: "AI ilə təlimat və test yarat",
+      confirmPractical: "Praktiki təsdiqlə",
+      deleteVideo: "Videonu sil (razılığı geri götür)",
+      startQuiz: "Testə başla",
+      submitQuiz: "Testi təsdiqlə",
+      retryQuiz: "Yenidən cəhd et",
+      login: "Daxil ol",
+    },
+  },
+  ru: {
+    appName: "BilikQal",
+    appSubtitle: "Система обучения кадров и сохранения знаний",
+    roles: {
+      ADMIN: "Руководитель / Админ",
+      TRAINER: "Тренер",
+      EMPLOYEE: "Новый сотрудник",
+    },
+    nav: {
+      dashboard: "Панель управления",
+      matrix: "Матрица навыков",
+      onboarding: "30/60/90 дней",
+      lessons: "Инструкции",
+      upload: "Загрузить видео",
+      qrInvite: "QR Вход",
+      myPlan: "Мой план обучения",
+      logout: "Выход",
+    },
+    status: {
+      DRAFT: "Черновик",
+      AI_PROCESSED: "Ждёт проверки",
+      PUBLISHED: "Опубликовано",
+      NOT_STARTED: "Не начато",
+      THEORY_PASSED: "Теория сдана",
+      CERTIFIED: "Готов к работе",
+      ACTIVE: "Активен",
+      DEPARTED: "Уволился",
+    },
+    kpi: {
+      autonomyDays: "Срок выхода на самостоятельность",
+      turnover90: "Текучесть в первые 90 дней",
+      quizPassRate: "Успешность тестов",
+      retainedLessons: "Сохранённые инструкции",
+      daysUnit: "дн.",
+    },
+    badges: {
+      safety: "Безопасность / Гигиена",
+      unclear: "Неясно — проверьте",
+      videoDeleted: "Видео удалено по запросу автора — текстовая инструкция активна",
+      authorDeparted: "Автор уволился — знания сохранены в компании",
+      tenantIsolated: "Изолированная база компании",
+    },
+    actions: {
+      save: "Сохранить",
+      publish: "Подтвердить и опубликовать",
+      runAi: "Создать инструкцию и тест через AI",
+      confirmPractical: "Подтвердить практику",
+      deleteVideo: "Удалить видео (отзыв согласия)",
+      startQuiz: "Начать тест",
+      submitQuiz: "Отправить ответы",
+      retryQuiz: "Попробовать снова",
+      login: "Войти",
+    },
+  },
+} as const;
+
+export function t(lang: Lang) {
+  return dictionary[lang] || dictionary.az;
+}
