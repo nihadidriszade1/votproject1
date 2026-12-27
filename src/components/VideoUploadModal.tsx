@@ -8,7 +8,7 @@ interface VideoUploadModalProps {
   roles: RoleRow[];
   defaultPersonName: string;
   onClose: () => void;
-  onCreated: (lessonId: string) => void;
+  onCreated: (lessonId: string, aiError: string | null) => void;
 }
 
 export function VideoUploadModal({
@@ -30,6 +30,10 @@ export function VideoUploadModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!videoFile && !manualNotes.trim()) {
+      setError("Video seçin və ya qeyd yazın.");
+      return;
+    }
     if (!consentGiven) {
       setError("Video çəkilən işçinin rəsmi razılığı olmadan yükləmə mümkün deyil.");
       return;
@@ -58,7 +62,7 @@ export function VideoUploadModal({
       if (!res.ok) {
         setError(data.error || "Yükləmə zamanı xəta baş verdi");
       } else {
-        onCreated(data.lessonId);
+        onCreated(data.lessonId, data.aiError ?? null);
       }
     } catch {
       setError("Şəbəkə xətası baş verdi");
@@ -143,7 +147,7 @@ export function VideoUploadModal({
             <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-teal-500 rounded-xl p-4 cursor-pointer bg-slate-50/60 transition">
               <Upload className="w-6 h-6 text-teal-700 mb-1" />
               <span className="text-xs font-medium text-slate-700">
-                {videoFile ? videoFile.name : "Video seçin (və ya video olmadan demo AI ilə sınaqdan keçirin)"}
+                {videoFile ? videoFile.name : "Video seçin (və ya aşağıda qeyd yazın)"}
               </span>
               <span className="text-[11px] text-slate-400 mt-0.5">
                 Tövsiyə olunan uzunluq: 1–3 dəqiqə

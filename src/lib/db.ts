@@ -165,4 +165,10 @@ function initSchema(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_quiz_lesson ON quiz_questions(lesson_id, company_id);
     CREATE INDEX IF NOT EXISTS idx_progress_company ON employee_progress(company_id, user_id);
   `);
+
+  // Köhnə bazalar üçün: AI-nin niyə işləmədiyi təlimçiyə göstərilir
+  const lessonColumns = db.prepare("PRAGMA table_info(lessons)").all() as Array<{ name: string }>;
+  if (!lessonColumns.some((c) => c.name === "ai_error")) {
+    db.exec("ALTER TABLE lessons ADD COLUMN ai_error TEXT");
+  }
 }

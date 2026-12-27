@@ -751,6 +751,11 @@ export function AdminTrainerApp({
                           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
                             {les.job_role_name} · {les.onboarding_phase} gün
                           </span>
+                          {les.ai_error && (
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800">
+                              AI işləmədi
+                            </span>
+                          )}
                           {les.unclearCount > 0 && (
                             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">
                               {les.unclearCount} aydın deyil
@@ -902,9 +907,13 @@ export function AdminTrainerApp({
           roles={data.roles}
           defaultPersonName={data.session.fullName}
           onClose={() => setShowUpload(false)}
-          onCreated={(newLessonId) => {
+          onCreated={(newLessonId, aiError) => {
             setShowUpload(false);
-            showToast("Video AI tərəfindən emal olundu! İndi yoxlayıb təsdiq edin.");
+            showToast(
+              aiError
+                ? `Dərs saxlanıldı, amma AI təlimat hazırlamadı. ${aiError}`
+                : "AI təlimatı hazırladı. İndi yoxlayıb təsdiq edin."
+            );
             onRefresh();
             setTab("lessons");
             // Open review modal after refresh

@@ -92,6 +92,7 @@ export interface LessonRow {
   consent_given_at: string;
   status: "DRAFT" | "AI_PROCESSED" | "PUBLISHED";
   ai_provider: string | null;
+  ai_error: string | null;
   transcript: string | null;
   pass_score: number;
   approved_by_user_id: string | null;
