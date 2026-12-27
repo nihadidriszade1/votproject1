@@ -4,7 +4,7 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { processLessonWithAI } from "@/lib/ai";
+import { AiError, processLessonWithAI, type AiProcessingResult } from "@/lib/ai";
 
 export async function POST(req: Request) {
   const session = await getCurrentSession();
@@ -67,27 +67,34 @@ export async function POST(req: Request) {
       videoPath = `/uploads/${fileName}`;
     }
 
-    // Run AI processing (Gemini 2.5 Flash if GEMINI_API_KEY is set, otherwise zero-cost local demo AI)
-    const aiResult = await processLessonWithAI({
-      title,
-      description,
-      roleName: role.name_az,
-      videoPath,
-      manualNotes,
-    });
+    // AI alınmasa, video itmir: dərs boş qaralama kimi saxlanır, uydurma addım yazılmır
+    let aiResult: AiProcessingResult | null = null;
+    let aiError: string | null = null;
+    try {
+      aiResult = await processLessonWithAI({
+        title,
+        description,
+        roleName: role.name_az,
+        videoPath,
+        manualNotes,
+      });
+    } catch (err) {
+      if (!(err instanceof AiError)) throw err;
+      aiError = err.message;
+    }
 
     const lessonId = `les_${crypto.randomUUID().slice(0, 10)}`;
     const now = new Date().toISOString();
     const validPhase = [30, 60, 90].includes(onboardingPhase) ? onboardingPhase : 30;
 
-    // IMPORTANT: Status is ALWAYS 'AI_PROCESSED' — never published without human trainer approval!
+    // IMPORTANT: Status is 'AI_PROCESSED' or 'DRAFT' — never published without human trainer approval!
     db.prepare(
       `INSERT INTO lessons (
         id, company_id, job_role_id, onboarding_phase, title, description,
         author_user_id, author_name_snapshot, video_path, video_deleted,
         duration_seconds, consent_given, consent_person_name, consent_given_at,
-        status, ai_provider, transcript, pass_score, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 90, 1, ?, ?, 'AI_PROCESSED', ?, ?, 80, ?, ?)`
+        status, ai_provider, ai_error, transcript, pass_score, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 90, 1, ?, ?, ?, ?, ?, ?, 80, ?, ?)`
     ).run(
       lessonId,
       session.companyId,
@@ -100,8 +107,10 @@ export async function POST(req: Request) {
       videoPath,
       consentPersonName,
       now,
-      aiResult.provider,
-      aiResult.transcript,
+      aiResult ? "AI_PROCESSED" : "DRAFT",
+      aiResult?.provider ?? null,
+      aiError,
+      aiResult?.transcript ?? null,
       now,
       now
     );
@@ -113,7 +122,7 @@ export async function POST(req: Request) {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
     );
 
-    aiResult.steps.forEach((st, idx) => {
+    aiResult?.steps.forEach((st, idx) => {
       insertStep.run(
         `st_${crypto.randomUUID().slice(0, 10)}`,
         session.companyId,
@@ -134,7 +143,7 @@ export async function POST(req: Request) {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     );
 
-    aiResult.quiz.forEach((q, idx) => {
+    aiResult?.quiz.forEach((q, idx) => {
       insertQuiz.run(
         `qz_${crypto.randomUUID().slice(0, 10)}`,
         session.companyId,
@@ -150,7 +159,8 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: true,
       lessonId,
-      provider: aiResult.provider,
+      provider: aiResult?.provider ?? null,
+      aiError,
     });
   } catch (err) {
     console.error("Upload/AI error:", err);

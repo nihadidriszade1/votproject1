@@ -41,7 +41,18 @@ export function LessonReviewModal({ lesson, onClose, onSaved }: LessonReviewModa
   const unconfirmedSafetyCount = steps.filter(
     (s) => Number(s.is_safety_hygiene) === 1 && Number(s.safety_confirmed) !== 1
   ).length;
-  const canPublish = unresolvedUnclearCount === 0 && unconfirmedSafetyCount === 0 && quiz.length > 0;
+  const hasBlankQuiz = quiz.some((q) => !q.question.trim() || q.options.some((o) => !o.trim()));
+  const publishBlockers = [
+    steps.length === 0 && "ən azı 1 addım yazın",
+    quiz.length === 0 && "ən azı 1 test sualı yazın",
+    hasBlankQuiz && "test suallarını və cavablarını tam doldurun",
+    unresolvedUnclearCount > 0 && `${unresolvedUnclearCount} aydın olmayan hissəni yoxlayın`,
+    unconfirmedSafetyCount > 0 &&
+      `${unconfirmedSafetyCount} təhlükəsizlik/gigiyena addımını ayrıca təsdiqləyin`,
+  ].filter(Boolean);
+  const canPublish = publishBlockers.length === 0;
+  // Köhnə versiya AI işləməyəndə hamıya eyni hazır mətni yazırdı
+  const isOldDemoText = lesson.ai_provider?.startsWith("demo-az-stt") ?? false;
 
   function updateStep(index: number, patch: Partial<LessonStep>) {
     setSteps((prev) => prev.map((s, i) => (i === index ? { ...s, ...patch } : s)));
@@ -73,6 +84,21 @@ export function LessonReviewModal({ lesson, onClose, onSaved }: LessonReviewModa
 
   function updateQuiz(index: number, patch: Partial<QuizQuestion>) {
     setQuiz((prev) => prev.map((q, i) => (i === index ? { ...q, ...patch } : q)));
+  }
+
+  function addQuestion() {
+    setQuiz((prev) => [
+      ...prev,
+      {
+        id: "",
+        lesson_id: lesson.id,
+        question_order: prev.length + 1,
+        question: "",
+        options: ["", "", "", ""],
+        correct_index: 0,
+        is_safety_related: 0,
+      },
+    ]);
   }
 
   async function handleSave(action: "save" | "publish") {
@@ -206,7 +232,7 @@ export function LessonReviewModal({ lesson, onClose, onSaved }: LessonReviewModa
                 {lesson.status === "PUBLISHED" ? "Dərc olunub" : "Təlimçi yoxlaması gözləyir"}
               </span>
               <span className="text-xs text-slate-500">
-                AI: {lesson.ai_provider || "demo-az-stt"}
+                AI: {lesson.ai_provider || "istifadə olunmayıb"}
               </span>
             </div>
             <h2 className="font-bold text-slate-900 text-lg mt-1">
@@ -219,6 +245,24 @@ export function LessonReviewModal({ lesson, onClose, onSaved }: LessonReviewModa
         </div>
 
         <div className="p-5 space-y-6 max-h-[75vh] overflow-y-auto">
+          {(lesson.ai_error || isOldDemoText) && (
+            <div className="p-3.5 rounded-xl border border-red-200 bg-red-50 text-xs text-red-800 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-semibold">
+                  {isOldDemoText
+                    ? "Bu mətn videodan çıxarılmayıb, hazır nümunədir"
+                    : "AI bu video üçün təlimat hazırlamadı"}
+                </div>
+                <div className="mt-0.5">
+                  {lesson.ai_error}{" "}
+                  {steps.length > 0 && !isOldDemoText && "Aşağıdakı addımlar əvvəlki versiyadandır. "}
+                  Videonu yenidən yükləyin və ya addımları özünüz yazın.
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Video & Consent Status */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -385,15 +429,7 @@ export function LessonReviewModal({ lesson, onClose, onSaved }: LessonReviewModa
                 <span className="flex items-center gap-1.5">
                   <AlertTriangle className="w-4 h-4 text-amber-700" />
                   Dərc etməzdən əvvəl:{" "}
-                  {unresolvedUnclearCount > 0 && (
-                    <strong>{unresolvedUnclearCount} aydın olmayan hissəni yoxlayın</strong>
-                  )}
-                  {unresolvedUnclearCount > 0 && unconfirmedSafetyCount > 0 && " · "}
-                  {unconfirmedSafetyCount > 0 && (
-                    <strong>
-                      {unconfirmedSafetyCount} təhlükəsizlik/gigiyena addımını ayrıca təsdiqləyin
-                    </strong>
-                  )}
+                  <strong>{publishBlockers.join(" · ")}</strong>
                 </span>
               )}
             </div>
@@ -525,15 +561,24 @@ export function LessonReviewModal({ lesson, onClose, onSaved }: LessonReviewModa
 
           {/* Quiz Editor */}
           <div>
-            <h3 className="font-bold text-slate-900 text-sm mb-3">
-              Test sualları ({quiz.length} sual)
-            </h3>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-bold text-slate-900 text-sm">Test sualları ({quiz.length} sual)</h3>
+              <button
+                type="button"
+                onClick={addQuestion}
+                className="flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Sual əlavə et</span>
+              </button>
+            </div>
             <div className="space-y-3">
               {quiz.map((q, qIdx) => (
                 <div key={qIdx} className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
                   <input
                     value={q.question}
                     onChange={(e) => updateQuiz(qIdx, { question: e.target.value })}
+                    placeholder="Sual"
                     className="w-full px-3 py-1.5 text-sm font-semibold border border-slate-200 rounded-lg bg-white"
                   />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -548,6 +593,7 @@ export function LessonReviewModal({ lesson, onClose, onSaved }: LessonReviewModa
                         />
                         <input
                           value={opt}
+                          placeholder={`Cavab ${oIdx + 1}`}
                           onChange={(e) => {
                             const next = [...q.options];
                             next[oIdx] = e.target.value;

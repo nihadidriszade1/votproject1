@@ -4,7 +4,7 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { processLessonWithAI } from "@/lib/ai";
+import { AiError, processLessonWithAI, type AiProcessingResult } from "@/lib/ai";
 
 export async function POST(
   req: Request,
@@ -94,18 +94,34 @@ export async function POST(
     ).run(newVideoPath, consentPersonName, now, now, lessonId, session.companyId);
 
     let aiProvider: string | null = null;
+    let aiError: string | null = null;
+    let aiResult: AiProcessingResult | null = null;
     if (reprocessWithAi) {
-      const aiResult = await processLessonWithAI({
-        title: lesson.title,
-        description: lesson.description,
-        roleName: lesson.role_name,
-        videoPath: newVideoPath,
-      });
+      try {
+        aiResult = await processLessonWithAI({
+          title: lesson.title,
+          description: lesson.description,
+          roleName: lesson.role_name,
+          videoPath: newVideoPath,
+        });
+      } catch (err) {
+        if (!(err instanceof AiError)) throw err;
+        // Əvvəlki addımlar və test olduğu kimi qalır
+        aiError = err.message;
+        db.prepare("UPDATE lessons SET ai_error = ? WHERE id = ? AND company_id = ?").run(
+          aiError,
+          lessonId,
+          session.companyId
+        );
+      }
+    }
+
+    if (aiResult) {
       aiProvider = aiResult.provider;
 
       db.prepare(
         `UPDATE lessons
-         SET status = 'AI_PROCESSED', ai_provider = ?, transcript = ?, updated_at = ?
+         SET status = 'AI_PROCESSED', ai_provider = ?, ai_error = NULL, transcript = ?, updated_at = ?
          WHERE id = ? AND company_id = ?`
       ).run(aiResult.provider, aiResult.transcript, now, lessonId, session.companyId);
 
@@ -160,8 +176,9 @@ export async function POST(
     return NextResponse.json({
       ok: true,
       videoPath: newVideoPath,
-      reprocessed: reprocessWithAi,
+      reprocessed: aiResult !== null,
       provider: aiProvider,
+      aiError,
     });
   } catch (err) {
     console.error("Upload video on lesson error:", err);
